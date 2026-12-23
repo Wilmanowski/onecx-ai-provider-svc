@@ -118,7 +118,6 @@ public abstract class RuntimeSnapshotMapper {
         if (provider == null) {
             return null;
         }
-        // Only the API key is read from the live entity; everything else comes from the active configuration.
         var live = providerDAO.findById(provider.getId());
         if (live == null) {
             throw missingLiveEntity("Provider", provider.getId());
@@ -128,7 +127,7 @@ public abstract class RuntimeSnapshotMapper {
         snapshot.setType(provider.getType());
         snapshot.setDescription(provider.getDescription());
         snapshot.setLlmUrl(provider.getLlmUrl());
-        snapshot.setApiKey(live.getApiKey());
+        snapshot.setCredentialRef(provider.getCredentialRef());
         snapshot.setAuthMode(provider.getAuthMode());
         return snapshot;
     }
@@ -339,7 +338,8 @@ public abstract class RuntimeSnapshotMapper {
         snapshot.setType(provider.getType() != null ? provider.getType().name() : null);
         snapshot.setDescription(provider.getDescription());
         snapshot.setLlmUrl(provider.getLlmUrl());
-        snapshot.setApiKey(provider.getApiKey());
+        snapshot.setCredentialRef(provider.getId() == null ? null
+                : "credential://provider/" + provider.getId() + "/api-key");
         snapshot.setAuthMode(provider.getAuthMode() != null ? provider.getAuthMode().name() : null);
         return snapshot;
     }

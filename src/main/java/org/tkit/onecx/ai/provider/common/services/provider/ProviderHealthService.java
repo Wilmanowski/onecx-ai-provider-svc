@@ -10,6 +10,8 @@ import org.tkit.onecx.ai.provider.rs.external.v1.mappers.RuntimeSnapshotMapper;
 
 import gen.org.tkit.onecx.ai.provider.runtime.client.api.RuntimeInternalApi;
 import gen.org.tkit.onecx.ai.provider.runtime.client.model.ProviderHealthRequest;
+import gen.org.tkit.onecx.ai.provider.runtime.client.model.ProviderHealthStatus;
+import gen.org.tkit.onecx.ai.provider.runtime.client.model.ProviderHealthStatus.StatusEnum;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -37,9 +39,13 @@ public class ProviderHealthService {
             if (response.getStatus() != Response.Status.OK.getStatusCode()) {
                 log.warn("Runtime provider health check failed with HTTP status {}", response.getStatus());
                 return UNHEALTHY;
-            } else {
-                return HEALTHY;
             }
+            var status = response.readEntity(ProviderHealthStatus.class);
+            if (status == null || status.getStatus() == null) {
+                log.warn("Runtime provider health response has no status");
+                return UNHEALTHY;
+            }
+            return status.getStatus() == StatusEnum.HEALTHY ? HEALTHY : UNHEALTHY;
         } catch (Exception ex) {
             log.warn("Error invoking runtime provider health API: {}", ex.getMessage());
             log.debug("Runtime provider health API failure details", ex);

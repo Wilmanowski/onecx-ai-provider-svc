@@ -379,13 +379,17 @@ class RuntimeSnapshotMapperTest extends AbstractTest {
     @Test
     void mapProvider_withTypeAndAuthMode_mapsNames() {
         var provider = new Provider();
+        provider.setId("provider-1");
         provider.setType(ProviderType.OPENAI);
         provider.setAuthMode(AuthMode.API_KEY);
+        provider.setApiKey("provider-secret");
 
         var snapshot = mapper.mapProvider(provider);
 
         assertThat(snapshot.getType()).isEqualTo("OPENAI");
         assertThat(snapshot.getAuthMode()).isEqualTo("API_KEY");
+        assertThat(snapshot.getApiKey()).isNull();
+        assertThat(snapshot.getCredentialRef()).isEqualTo("credential://provider/provider-1/api-key");
     }
 
     @Test
@@ -592,6 +596,7 @@ class RuntimeSnapshotMapperTest extends AbstractTest {
         when(toolDAO.findById("tool-1")).thenReturn(tool);
 
         var configuration = activeConfiguration();
+        configuration.getProvider().setCredentialRef("credential://provider/provider-1/api-key");
         var server = new McpServerConfigurationDTOV1();
         server.setId("tool-1");
         server.setName("searchTool");
@@ -618,7 +623,9 @@ class RuntimeSnapshotMapperTest extends AbstractTest {
         assertThat(root.getA2aEnabled()).isTrue();
         assertThat(root.getModel().getModelIdentifier()).isEqualTo("mistral");
         assertThat(root.getModel().getProvider().getType()).isEqualTo("OLLAMA");
-        assertThat(root.getModel().getProvider().getApiKey()).isEqualTo("provider-secret");
+        assertThat(root.getModel().getProvider().getApiKey()).isNull();
+        assertThat(root.getModel().getProvider().getCredentialRef())
+                .isEqualTo("credential://provider/provider-1/api-key");
         assertThat(root.getScaffold().getName()).isEqualTo("scaffold-1");
         assertThat(root.getScaffold().getSkills()).hasSize(1);
         assertThat(root.getScaffold().getSkills().get(0).getName()).isEqualTo("skill-1");

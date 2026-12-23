@@ -18,7 +18,9 @@ quarkus.http.auth.permission.health.paths=/q/*
 quarkus.http.auth.permission.health.policy=permit
 quarkus.http.auth.permission.default.paths=/*
 quarkus.http.auth.permission.default.policy=authenticated
-org.eclipse.microprofile.rest.client.propagateHeaders=apm-principal-token,UserAuthorization
+org.eclipse.microprofile.rest.client.propagateHeaders=${tkit.rs.context.token.header-param},${onecx.user-authorization-header}
+tkit.rs.context.token.header-param=apm-principal-token
+onecx.user-authorization-header=UserAuthorization
 quarkus.hibernate-orm.database.generation=validate
 quarkus.hibernate-orm.multitenant=DISCRIMINATOR
 quarkus.hibernate-orm.jdbc.timezone=UTC
@@ -49,17 +51,6 @@ quarkus.openapi-generator.codegen.spec.onecx_ai_runtime_yaml.enable-security-gen
 ====
 include::onecx-ai-provider-svc-extensions.adoc[opts=optional]
 ====
-
-== MCP tool OneCX coordinates
-
-Each MCP tool carries an `external` flag and optional OneCX coordinates (`productName`, `appId`).
-
-* `external=true` — the MCP server is outside OneCX; `productName` and `appId` are cleared and not required.
-* `external=false` — the MCP server is internal; `productName` and `appId` are **required** and identify the OneCX product/application that holds the tool's permissions. Create and update requests for internal tools without both coordinates are rejected with `400 MISSING_TOOL_COORDINATES`.
-
-=== Migration note
-
-The `2026-11-16-tool-external` change set adds the `external` column with `defaultValueBoolean=true` so the column can be added to existing rows, then drops that default in a follow-up change set, so every existing tool row becomes external (no OneCX permission coverage). The `2026-11-16-tool-product-app` change set adds nullable `product_name` and `app_id` columns, so existing rows have null coordinates. Existing tools stay external after the migration. On create and update requests `external` defaults to `false`, so an update that omits `external` turns the tool internal and must also supply `productName` and `appId`; send `external=true` explicitly to keep an external tool external.
 
 == Helm
 

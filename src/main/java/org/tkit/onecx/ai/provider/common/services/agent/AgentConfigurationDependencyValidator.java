@@ -66,8 +66,7 @@ public class AgentConfigurationDependencyValidator {
                     errors.add("Referenced provider '" + provider.getId() + "' has no type");
                 }
                 validateCredential(errors, "provider", provider.getId(), provider.getCredentialRef(),
-                        current.getAuthMode() == AuthMode.API_KEY || "API_KEY".equals(provider.getAuthMode()),
-                        current.getApiKey());
+                        current.getAuthMode() == AuthMode.API_KEY || "API_KEY".equals(provider.getAuthMode()));
             }
         } else if (model != null) {
             errors.add("Referenced model has no provider configuration");
@@ -102,18 +101,18 @@ public class AgentConfigurationDependencyValidator {
         if (!mcp && tool.getType() == ToolType.MCP) {
             errors.add(REFERENCED_TOOL + id + "' is now an MCP tool");
         }
-        validateCredential(errors, "tool", id, credentialRef,
-                tool.getAuthMode() == AuthMode.API_KEY, tool.getApiKey());
+        boolean required = tool.getAuthMode() == AuthMode.API_KEY;
+        validateCredential(errors, "tool", id, credentialRef, required);
+        if (required && blank(tool.getApiKey())) {
+            errors.add("Required credential for tool '" + id + "' is missing");
+        }
     }
 
     private void validateCredential(List<String> errors, String kind, String id, String reference,
-            boolean required, String apiKey) {
+            boolean required) {
         var expected = "credential://" + kind + "/" + id + "/api-key";
         if ((required || reference != null) && !expected.equals(reference)) {
             errors.add("Invalid credential reference for " + kind + " '" + id + "'");
-        }
-        if (required && blank(apiKey)) {
-            errors.add("Required credential for " + kind + " '" + id + "' is missing");
         }
     }
 

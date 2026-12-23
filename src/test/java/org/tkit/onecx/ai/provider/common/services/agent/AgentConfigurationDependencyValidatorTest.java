@@ -94,12 +94,11 @@ class AgentConfigurationDependencyValidatorTest {
     }
 
     @Test
-    void missingAndBlankCredentialsAreRejectedWithoutExposingSecrets() {
+    void missingProviderDatabaseKeyIsAllowedButBlankToolKeyIsRejected() {
         provider.setApiKey(null);
         tool.setApiKey("  ");
 
         assertThat(validator.validate(configuration)).containsExactly(
-                "Required credential for provider 'provider' is missing",
                 "Required credential for tool 'tool' is missing");
     }
 
@@ -134,12 +133,11 @@ class AgentConfigurationDependencyValidatorTest {
     }
 
     @Test
-    void snapshotApiKeyRequirementIsPreservedWhenProviderAuthModeChanges() {
+    void providerReferenceDoesNotRequireDatabaseKeyWhenAuthModeChanges() {
         provider.setAuthMode(AuthMode.OAUTH);
         provider.setApiKey(null);
 
-        assertThat(validator.validate(configuration))
-                .containsExactly("Required credential for provider 'provider' is missing");
+        assertThat(validator.validate(configuration)).isEmpty();
     }
 
     @Test

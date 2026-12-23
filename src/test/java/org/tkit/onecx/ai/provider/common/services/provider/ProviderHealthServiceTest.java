@@ -20,6 +20,8 @@ import org.tkit.onecx.ai.provider.test.AbstractTest;
 
 import gen.org.tkit.onecx.ai.provider.runtime.client.api.RuntimeInternalApi;
 import gen.org.tkit.onecx.ai.provider.runtime.client.model.ProviderHealthRequest;
+import gen.org.tkit.onecx.ai.provider.runtime.client.model.ProviderHealthStatus;
+import gen.org.tkit.onecx.ai.provider.runtime.client.model.ProviderHealthStatus.StatusEnum;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 
@@ -39,7 +41,7 @@ class ProviderHealthServiceTest extends AbstractTest {
     @Test
     void getProviderHealthStatus_returnsHealthy_whenRuntimeReturnsOk() {
         when(runtimeProviderHealthClient.getProviderHealthStatus(any(ProviderHealthRequest.class)))
-                .thenReturn(Response.ok().status(OK.getStatusCode()).build());
+                .thenReturn(Response.ok(new ProviderHealthStatus().status(StatusEnum.HEALTHY)).build());
 
         var provider = new Provider();
         provider.setId("p1");
@@ -47,6 +49,26 @@ class ProviderHealthServiceTest extends AbstractTest {
         provider.setLlmUrl("http://ollama:11434");
 
         assertThat(providerHealthService.getProviderHealthStatus(provider)).isEqualTo("HEALTHY");
+    }
+
+    @Test
+    void getProviderHealthStatus_returnsUnhealthy_whenRuntimeReportsMissingCredential() {
+        when(runtimeProviderHealthClient.getProviderHealthStatus(any(ProviderHealthRequest.class)))
+                .thenReturn(Response.ok(new ProviderHealthStatus().status(StatusEnum.UNHEALTHY)).build());
+        var provider = new Provider();
+        provider.setType(ProviderType.OPENAI);
+
+        assertThat(providerHealthService.getProviderHealthStatus(provider)).isEqualTo("UNHEALTHY");
+    }
+
+    @Test
+    void getProviderHealthStatus_returnsUnhealthy_whenRuntimeStatusIsMissing() {
+        when(runtimeProviderHealthClient.getProviderHealthStatus(any(ProviderHealthRequest.class)))
+                .thenReturn(Response.ok(new ProviderHealthStatus()).build());
+        var provider = new Provider();
+        provider.setType(ProviderType.OPENAI);
+
+        assertThat(providerHealthService.getProviderHealthStatus(provider)).isEqualTo("UNHEALTHY");
     }
 
     @Test
@@ -89,6 +111,8 @@ class ProviderHealthServiceTest extends AbstractTest {
     void getProviderHealthStatus_returnsHealthy_whenResponseCloseThrows() {
         var response = mock(Response.class);
         when(response.getStatus()).thenReturn(OK.getStatusCode());
+        when(response.readEntity(ProviderHealthStatus.class))
+                .thenReturn(new ProviderHealthStatus().status(StatusEnum.HEALTHY));
         doThrow(new RuntimeException("close failed")).when(response).close();
 
         when(runtimeProviderHealthClient.getProviderHealthStatus(any(ProviderHealthRequest.class)))
